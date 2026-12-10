@@ -22,20 +22,36 @@ class RecipeListing:
         name_like: str | None = None,
         limit: int | None = None,
     ):
-        name_like = f"%{name_like}%" if name_like is not None else None
+        # Flaw 3 (A03:2021 - Injection): SQL injection via name_like
+        # Fix: swap to the parameterized query below
+        name_filter = f"r.name LIKE '%{name_like}%'" if name_like is not None else "1=1"
         rows = db.execute(
-            """
+            f"""
                 SELECT
                     r.id, r.name, r.slug, u.username
                 FROM recipe r
                 LEFT JOIN user u ON u.id = r.created_by
                 WHERE
                     (?1 IS NULL OR r.created_by = ?1) AND
-                    (?2 IS NULL OR r.name LIKE ?2)
-                LIMIT COALESCE(?3, 999999)
+                    {name_filter}
+                LIMIT COALESCE(?2, 999999)
             """,
-            [created_by, name_like, limit],
+            [created_by, limit],
         ).fetchall()
+        # name_like = f"%{name_like}%" if name_like is not None else None
+        # rows = db.execute(
+        #     """
+        #         SELECT
+        #             r.id, r.name, r.slug, u.username
+        #         FROM recipe r
+        #         LEFT JOIN user u ON u.id = r.created_by
+        #         WHERE
+        #             (?1 IS NULL OR r.created_by = ?1) AND
+        #             (?2 IS NULL OR r.name LIKE ?2)
+        #         LIMIT COALESCE(?3, 999999)
+        #     """,
+        #     [created_by, name_like, limit],
+        # ).fetchall()
         return [RecipeListing(*row) for row in rows]
 
 
