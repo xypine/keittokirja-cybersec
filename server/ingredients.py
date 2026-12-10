@@ -24,6 +24,7 @@ def ingredients_list():
         ingredients=ingredients,
         created_by=or_empty(created_by),
         name_like=or_empty(name_like),
+        logged_in=bool(user_id),
     )
 
 
