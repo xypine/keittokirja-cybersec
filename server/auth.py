@@ -1,18 +1,13 @@
-from os import environ
-from flask import request, render_template, redirect, Blueprint
+from flask import request, render_template, redirect, Blueprint, flash
 
 from lib.auth import (
     CREDENTIAL_CHECK_OK,
-    CREDENTIAL_CHECK_UNVERIFIED,
-    PRE_TRUSTED_USER,
     try_login,
     create_credentials,
     forget_session,
 )
 from server import get_db
 
-
-VERIFY_CONTACT = environ.get("VERIFY_CONTACT") or "the administrator"
 auth = Blueprint("auth", __name__)
 
 
@@ -31,10 +26,9 @@ def login():
     result = try_login(db, username, password)
     if result == CREDENTIAL_CHECK_OK:
         return redirect("/")
-    elif result == CREDENTIAL_CHECK_UNVERIFIED:
-        return f"Your user is still unverified, please contact {VERIFY_CONTACT} to get your account verified"
 
-    return "Wrong username or password"
+    flash("Wrong username or password", "error")
+    return redirect("/login")
 
 
 @auth.route("/logout")
@@ -57,12 +51,13 @@ def register():
     password2 = request.form["password2"]
 
     if password1 != password2:
-        return "Passwords don't match."
+        flash("Passwords don't match.", "error")
+        return redirect("/register")
 
     result = create_credentials(db, username, password1)
     if result:
-        if username == PRE_TRUSTED_USER:
-            return "User created, you can now log in!"
-        return f"User created, you can log in after your account has been verified. Contact {VERIFY_CONTACT} to get your account verified."
+        flash("User created, you can now log in!", "success")
+        return redirect("/login")
 
-    return "Error creating user, maybe the username is already taken?"
+    flash("Error creating user, maybe the username is already taken?", "error")
+    return redirect("/register")

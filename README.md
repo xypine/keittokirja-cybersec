@@ -16,14 +16,11 @@
 
 ## Set-up
 
-1. Pick a secret key for session storage, and a trusted (admin) username
+1. Pick a secret key for session storage
 
 ```bash
 # For example on linux
 export SECRET_KEY="development-key"
-# Normally a user can't log in after registering without manual verification of the user from the server admin
-# TRUSTED_USER removes that restriction for a single user, in this case "matti_meikalainen"
-export TRUSTED_USER="matti_meikalainen"
 ```
 
 2. Pick a location & name for the database
@@ -85,7 +82,6 @@ docker run \
     -v "./$PERSIST_DIR":"/persist" \
     -e SECRET_KEY="$SECRET_KEY" \
     -e DATABASE_URL="/persist/$DATABASE_NAME" \
-    -e TRUSTED_USER="$TRUSTED_USER" \
     keittokirja
 
 ```
@@ -96,5 +92,5 @@ The server should start successfully, and be available on your browser in localh
    If you don't need to persist data (quick testing, etc.) you can just remove some of the arguments:
 
 ```bash
-docker run --rm -it -p 8000:80 -e SECRET_KEY="$SECRET_KEY" -e TRUSTED_USER="$TRUSTED_USER" keittokirja
+docker run --rm -it -p 8000:80 -e SECRET_KEY="$SECRET_KEY" keittokirja
 ```

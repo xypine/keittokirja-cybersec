@@ -1,11 +1,8 @@
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlite3 import Connection
 from flask import session
-from os import environ
 
 from lib.csrf import CSRF_KEY, implant_csrf_token
-
-PRE_TRUSTED_USER = environ.get("TRUSTED_USER")
 
 
 def create_credentials(db: Connection, username: str, password: str):
@@ -14,7 +11,7 @@ def create_credentials(db: Connection, username: str, password: str):
     try:
         db.execute(
             """
-            INSERT INTO user (username, password_hash) VALUES (?, ?)
+            INSERT INTO user (username, password_hash, verified) VALUES (?, ?, 1)
             """,
             [username, password_hash],
         )
@@ -30,22 +27,18 @@ def create_credentials(db: Connection, username: str, password: str):
 CREDENTIAL_CHECK_OK = 0
 CREDENTIAL_CHECK_WRONG_DETAILS = 1
 CREDENTIAL_CHECK_ERROR = 2
-CREDENTIAL_CHECK_UNVERIFIED = 3
 
 
 def try_login(db: Connection, username: str, password: str):
     try:
-        [user_id, password_hash, verified] = db.execute(
+        [user_id, password_hash] = db.execute(
             """
-            SELECT id, password_hash, verified FROM user WHERE username = ?
+            SELECT id, password_hash FROM user WHERE username = ?
             """,
             [username],
         ).fetchone()
 
         if check_password_hash(password_hash, password):
-            if not verified and username != PRE_TRUSTED_USER:
-                return CREDENTIAL_CHECK_UNVERIFIED
-
             session["user_id"] = user_id
             session["username"] = username
             implant_csrf_token()
