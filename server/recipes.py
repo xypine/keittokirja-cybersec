@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, session
+from flask import Blueprint, render_template, request, redirect, session, abort
 
 from lib.csrf import check_csrf_token
 from lib.ingredients import Ingredient
@@ -9,6 +9,13 @@ from lib.steps import NewStep, Step
 from server import get_db
 
 recipes = Blueprint("recipes", __name__)
+
+
+def get_acting_user_id():
+    # Flaw 1 (A01:2021 - Broken Access Control): trusts user_id from form data
+    # Fix: replace with session["user_id"] below
+    return int(request.form.get("user_id") or session["user_id"])
+    # return session["user_id"]
 
 
 @recipes.route("/recipes")
@@ -75,6 +82,10 @@ def recipe_edit(slug: str):
     if not user_id:
         return redirect("/login")
     recipe = Recipe.get_by_slug(db, slug)
+    # Flaw 1 (A01:2021 - Broken Access Control): missing ownership check
+    # Fix: uncomment below
+    # if recipe.created_by != user_id:
+    #     abort(403)
     recipes = RecipeListing.get(db)
     ingredients = Ingredient.get(db)
     return render_template(
@@ -87,7 +98,15 @@ def new_recipe_ingredient_handler(recipe_id: int):
     check_csrf_token()
     db = get_db()
 
-    user_id = session["user_id"]
+    user_id = get_acting_user_id()
+    # Flaw 1 (A01:2021 - Broken Access Control): missing ownership check
+    # Fix: uncomment below
+    # row = db.execute("SELECT created_by FROM recipe WHERE id = ?", [recipe_id]).fetchone()
+    # if row is None:
+    #     abort(403)
+    # [created_by] = row
+    # if created_by != user_id:
+    #     abort(403)
     recipe_slug = request.form["recipe_slug"]
     amount = request.form["amount"]
     extra_info = request.form["extra_info"]
@@ -109,7 +128,7 @@ def delete_recipe_ingredient_handler(recipe_id: int, requirement_id: int):
     check_csrf_token()
     db = get_db()
 
-    user_id = session["user_id"]
+    user_id = get_acting_user_id()
     recipe_slug = request.form["recipe_slug"]
 
     Requirement.delete(db, requirement_id, recipe_id, user_id)
@@ -122,7 +141,15 @@ def new_recipe_step_handler(recipe_id: int):
     check_csrf_token()
     db = get_db()
 
-    user_id = session["user_id"]
+    user_id = get_acting_user_id()
+    # Flaw 1 (A01:2021 - Broken Access Control): missing ownership check
+    # Fix: uncomment below
+    # row = db.execute("SELECT created_by FROM recipe WHERE id = ?", [recipe_id]).fetchone()
+    # if row is None:
+    #     abort(403)
+    # [created_by] = row
+    # if created_by != user_id:
+    #     abort(403)
     recipe_slug = request.form["recipe_slug"]
     summary = request.form["summary"]
     details = request.form["details"]
@@ -138,7 +165,7 @@ def edit_recipe_step_handler(recipe_id: int, step_id: int):
     check_csrf_token()
     db = get_db()
 
-    user_id = session["user_id"]
+    user_id = get_acting_user_id()
     recipe_slug = request.form["recipe_slug"]
     summary = request.form["summary"]
     details = request.form["details"]
@@ -153,7 +180,7 @@ def delete_recipe_step_handler(recipe_id: int, step_id: int):
     check_csrf_token()
     db = get_db()
 
-    user_id = session["user_id"]
+    user_id = get_acting_user_id()
     recipe_slug = request.form["recipe_slug"]
 
     Step.delete(db, step_id, recipe_id, user_id)
