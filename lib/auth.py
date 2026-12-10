@@ -1,3 +1,4 @@
+import hashlib
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlite3 import Connection
 from flask import session
@@ -6,7 +7,10 @@ from lib.csrf import CSRF_KEY, implant_csrf_token
 
 
 def create_credentials(db: Connection, username: str, password: str):
-    password_hash = generate_password_hash(password)
+    # Flaw 2 (A02:2021 - Cryptographic Failures): unsalted MD5 hash
+    # Fix: swap to generate_password_hash below
+    password_hash = hashlib.md5(password.encode()).hexdigest()
+    # password_hash = generate_password_hash(password)
 
     try:
         db.execute(
@@ -38,7 +42,12 @@ def try_login(db: Connection, username: str, password: str):
             [username],
         ).fetchone()
 
-        if check_password_hash(password_hash, password):
+        # Flaw 2 (A02:2021 - Cryptographic Failures): unsalted MD5 check
+        # Fix: swap to check_password_hash below
+        password_matches = password_hash == hashlib.md5(password.encode()).hexdigest()
+        # password_matches = check_password_hash(password_hash, password)
+
+        if password_matches:
             session["user_id"] = user_id
             session["username"] = username
             implant_csrf_token()
