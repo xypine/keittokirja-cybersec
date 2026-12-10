@@ -1,5 +1,5 @@
 import time
-from flask import request, render_template, redirect, Blueprint, flash
+from flask import request, render_template, redirect, Blueprint, flash, current_app
 
 from lib.auth import (
     CREDENTIAL_CHECK_OK,
@@ -43,6 +43,9 @@ def login():
     # recent.append(now)
     # failed_logins[key] = recent
 
+    # Flaw 5 (A09:2021 - Security Logging and Monitoring Failures): failed logins not logged
+    # Fix: uncomment below
+    # current_app.logger.warning(f"Failed login for '{username}' from {request.remote_addr}")
     flash("Wrong username or password", "error")
     return redirect("/login")
 
@@ -79,6 +82,9 @@ def register():
 
     result = create_credentials(db, username, password1)
     if result:
+        # Flaw 5 (A09:2021 - Security Logging and Monitoring Failures): registrations not logged
+        # Fix: uncomment below
+        # current_app.logger.info(f"User registered: '{username}' from {request.remote_addr}")
         flash("User created, you can now log in!", "success")
         return redirect("/login")
 

@@ -1,5 +1,6 @@
+import logging
 from os import environ
-from flask import Flask, flash, request, redirect, render_template, abort
+from flask import Flask, flash, request, redirect, render_template, session
 
 
 from lib.db import close_db, get_db
@@ -13,6 +14,10 @@ from server.recipes import recipes
 app = Flask(__name__, template_folder="../templates", static_folder="../static")
 app.secret_key = environ["SECRET_KEY"]
 
+# Flaw 5 (A09:2021 - Security Logging and Monitoring Failures): no security logging
+# Fix: uncomment below
+# app.logger.setLevel(logging.INFO)
+
 
 @app.errorhandler(UserError)
 def handle_user_error(e):
@@ -22,7 +27,22 @@ def handle_user_error(e):
 
 @app.errorhandler(CSRFError)
 def handle_csrf_error(e):
-    abort(403)
+    # Flaw 5 (A09:2021 - Security Logging and Monitoring Failures): CSRF failures not logged
+    # Fix: uncomment below
+    # app.logger.warning(
+    #     f"CSRF failure from {request.remote_addr} (user={session.get('username')}, path={request.path})"
+    # )
+    return "Forbidden", 403
+
+
+# Flaw 5 (A09:2021 - Security Logging and Monitoring Failures): 403 responses not logged
+# Fix: uncomment below
+# @app.errorhandler(403)
+# def handle_forbidden(e):
+#     app.logger.warning(
+#         f"403 forbidden for {request.remote_addr} (user={session.get('username')}, path={request.path})"
+#     )
+#     return e
 
 
 @app.context_processor
